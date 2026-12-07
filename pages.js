@@ -13,6 +13,7 @@
     else window.Sound?.setMode("none");
     if (pageId === "pageAsma" && !$("asmaGrid").childElementCount) renderAsma();
     if (pageId === "pageQa" && !$("qaGrid").childElementCount) renderQa();
+    if (pageId === "pageHist") window.History?.render();
   }
   document.querySelectorAll(".nav-btn").forEach((b) => (b.onclick = () => show(b.dataset.page)));
 

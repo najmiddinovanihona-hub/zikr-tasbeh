@@ -106,10 +106,56 @@
     <div class="qa-grid" id="qaGrid"></div>
   </div>
 
+  <div class="page" id="pageHist" hidden>
+    <section class="card">
+      <h2 class="neon-title">Zikrlar tarixi</h2>
+      <div class="stat-grid">
+        <div class="stat"><b id="hToday">0</b><span>Bugun</span></div>
+        <div class="stat"><b id="hWeek">0</b><span>Shu hafta</span></div>
+        <div class="stat"><b id="hMonth">0</b><span>Shu oy</span></div>
+        <div class="stat"><b id="hTotal">0</b><span>Jami</span></div>
+        <div class="stat"><b id="hStreak">0</b><span>🔥 Ketma-ket kun</span></div>
+        <div class="stat"><b id="hBest">0</b><span>🏆 Eng uzun seriya</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>So'nggi 14 kun</h2>
+      <div class="bars" id="hBars"></div>
+    </section>
+
+    <section class="card">
+      <div class="cal-head">
+        <button class="icon-btn small" id="calPrev" aria-label="Oldingi oy">‹</button>
+        <h2 id="calTitle"></h2>
+        <button class="icon-btn small" id="calNext" aria-label="Keyingi oy">›</button>
+      </div>
+      <div class="cal" id="cal"></div>
+      <div class="day-detail" id="dayDetail"></div>
+    </section>
+
+    <section class="card stats">
+      <h2>Eng ko'p aytilgan zikrlar</h2>
+      <ul id="hTop"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Zaxira nusxa</h2>
+      <p class="intro-a">Ma'lumotlar faqat shu qurilmada saqlanadi. Zaxira faylini yuklab oling va xohlagan qurilmada tiklang — telefon almashtirsangiz ham zikrlaringiz yo'qolmaydi.</p>
+      <div class="row backup-row">
+        <button class="btn primary" id="bkExport">📥 Zaxirani yuklab olish</button>
+        <label class="btn" for="bkFile">📤 Zaxiradan tiklash</label>
+        <input type="file" id="bkFile" accept="application/json,.json" hidden />
+      </div>
+      <p class="bk-msg" id="bkMsg"></p>
+    </section>
+  </div>
+
   <nav class="bottom-nav" aria-label="Bo'limlar">
     <button class="nav-btn active" data-page="pageZikr"><span>📿</span>Zikr</button>
     <button class="nav-btn" data-page="pageAsma"><span>✨</span>99 ism</button>
     <button class="nav-btn" data-page="pageQa"><span>❓</span>Savol-javob</button>
+    <button class="nav-btn" data-page="pageHist"><span>📊</span>Tarix</button>
   </nav>
 
   <dialog id="libDlg" class="lib">
@@ -139,6 +185,7 @@
   <script src="sound.js"></script>
   <script src="app.js"></script>
   <script src="pages.js"></script>
+  <script src="history.js"></script>
   <script type="importmap">
     { "imports": {
       "three": "https://unpkg.com/three@0.170.0/build/three.module.js",

@@ -12,8 +12,13 @@ const canvas = document.getElementById("scene");
 const flash = document.getElementById("flash");
 const bless = document.getElementById("bless");
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-let quality = Math.min(1.5, window.devicePixelRatio || 1);
+// Telefon/zaif qurilma: yengil rejim (bloom yo'q, kam zarra, 30 fps)
+const LITE = matchMedia("(pointer: coarse)").matches || Math.min(screen.width, screen.height) < 600 ||
+  (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LITE, powerPreference: "high-performance" });
+let quality = LITE ? Math.min(1, window.devicePixelRatio || 1) : Math.min(1.5, window.devicePixelRatio || 1);
+let useBloom = !LITE;
+const FRAME_MIN = LITE ? 1000 / 31 : 0;
 renderer.setPixelRatio(quality);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -134,7 +139,8 @@ hell.add(lava);
 
 // qoya ustunlari
 const rockMat = new THREE.MeshStandardMaterial({ color: 0x2b1d18, roughness: 0.95, vertexColors: true });
-const spireGeos = [0, 1, 2, 3].map((i) => rockGeo(i * 3.7, 4, 0.35, 0.5));
+const RD = LITE ? 3 : 4;
+const spireGeos = [0, 1, 2, 3].map((i) => rockGeo(i * 3.7, RD, 0.35, 0.5));
 const SPIRE_SPAN = 140;
 const spires = [];
 for (let i = 0; i < 44; i++) {
@@ -151,7 +157,7 @@ for (let i = 0; i < 44; i++) {
 // uzoqdagi kanyon devorlari
 const walls = [];
 for (const side of [-1, 1]) {
-  const w = new THREE.Mesh(rockGeo(side * 9.1, 4, 0.3, 0.5), rockMat);
+  const w = new THREE.Mesh(rockGeo(side * 9.1, RD, 0.3, 0.5), rockMat);
   w.scale.set(12, 30, 120);
   w.position.set(side * 48, -6, 0);
   hell.add(w); walls.push(w);
@@ -161,7 +167,7 @@ for (const side of [-1, 1]) {
 const stoneMat = new THREE.MeshStandardMaterial({ color: 0x9a8d82, roughness: 0.85, vertexColors: true });
 const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4a62a, metalness: 0.9, roughness: 0.3, emissive: 0x442200 });
 const beamMat = new THREE.MeshStandardMaterial({ color: 0x6a4a34, roughness: 1 });
-const stoneGeos = [0, 1, 2, 3, 4].map((i) => rockGeo(10 + i * 2.1, 4, 0.2, 0.45));
+const stoneGeos = [0, 1, 2, 3, 4].map((i) => rockGeo(10 + i * 2.1, RD, 0.2, 0.45));
 const beamGeo = new THREE.CylinderGeometry(0.035, 0.035, D, 12).rotateX(Math.PI / 2);
 const labelGeo = new THREE.PlaneGeometry(0.42, 0.42).rotateX(-Math.PI / 2);
 const numTex = new Map();
@@ -202,7 +208,7 @@ const arch = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.07, 20, 64, Math.PI)
 arch.position.y = 2.15; gate.add(arch);
 const base = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.12, 0.6), goldMat);
 base.position.y = 0.1; gate.add(base);
-const portalRT = new THREE.WebGLRenderTarget(384, 512);
+const portalRT = new THREE.WebGLRenderTarget(LITE ? 192 : 384, LITE ? 256 : 512);
 const portalCam = new THREE.PerspectiveCamera(55, 1.7 / 2.85, 0.05, 2000);
 const portalMat = new THREE.MeshBasicMaterial({ map: portalRT.texture, color: 0xffffff });
 const portalShape = new THREE.Shape();
@@ -222,7 +228,7 @@ gate.add(portal);
 hell.add(gate);
 
 // olov zarrachalari
-const FIRE = 2200;
+const FIRE = LITE ? 700 : 2200;
 const fGeo = new THREE.BufferGeometry();
 const fPos = new Float32Array(FIRE * 3), fVel = new Float32Array(FIRE * 3);
 const fLife = new Float32Array(FIRE), fSize = new Float32Array(FIRE), fRate = new Float32Array(FIRE);
@@ -404,7 +410,7 @@ function inFreeZone(x) { return Math.abs(x) < 0.8 || (x > 2.9 && x < 5.7); }
        transformed.z += cos(uTime*1.3 + ip.x*0.4) * 0.06 * hh * hh;`
     );
   };
-  const PER = 3200;
+  const PER = LITE ? 1100 : 3200;
   const im = new THREE.InstancedMesh(bladeGeo, bladeMat, PER * COPIES);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler(), col = new THREE.Color();
   let n = 0;
@@ -428,7 +434,7 @@ function inFreeZone(x) { return Math.abs(x) < 0.8 || (x > 2.9 && x < 5.7); }
 {
   const geo = new THREE.SphereGeometry(0.05, 10, 8);
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.6 });
-  const PER = 260;
+  const PER = LITE ? 120 : 260;
   const im = new THREE.InstancedMesh(geo, mat, PER * COPIES);
   const palette = [0xff6b9a, 0xffd166, 0xffffff, 0xc77dff, 0xff8c42].map((c) => new THREE.Color(c));
   const m = new THREE.Matrix4();
@@ -456,7 +462,7 @@ function makeTreeTemplate(seed) {
   g.add(trunk);
   const leafMat = new THREE.MeshStandardMaterial({ color: [0x2f7a2f, 0x3b8f35, 0x4a9e3c][seed % 3], roughness: 0.8, vertexColors: true });
   const fruitMat = new THREE.MeshStandardMaterial({ color: seed % 2 ? 0xe63946 : 0xffb703, roughness: 0.4, emissive: seed % 2 ? 0x300000 : 0x302000 });
-  const leafGeo = rockGeo(20 + seed, 4, 0.3, 0.6);
+  const leafGeo = rockGeo(20 + seed, RD, 0.3, 0.6);
   const fruitGeo = new THREE.SphereGeometry(0.08, 16, 12);
   const clusters = 6;
   for (let i = 0; i < clusters; i++) {
@@ -528,7 +534,7 @@ const far = new THREE.Group();
 para.add(far);
 
 // nurli zarrachalar
-const MOTES = 220;
+const MOTES = LITE ? 80 : 220;
 const mGeo = new THREE.BufferGeometry();
 const mPos = new Float32Array(MOTES * 3);
 for (let i = 0; i < MOTES; i++) {
@@ -561,6 +567,7 @@ function update(shown, target, animate) {
   if (!animate) S.paradise = S.paradiseGoal;
 }
 
+let portalTick = 0;
 function updateHell(t, dt, pos, lift) {
   const camZ = -pos * D + 1.0;
   camera.position.set(Math.sin(t * 1.1) * 0.03 + Math.sin(t * 23) * 0.004, 0.85 + lift + Math.sin(t * 2) * 0.01, camZ);
@@ -606,7 +613,7 @@ function updateHell(t, dt, pos, lift) {
   gate.visible = gz > camZ - 90;
   gateLight.position.set(0, 1.4, gz + 0.6);
   const gd = Math.max(0, camZ - gz);
-  if (gate.visible && gd < 45) {
+  if (gate.visible && gd < 45 && (!LITE || (portalTick++ & 1) === 0)) {
     // darvoza ichida jannat ko'rinadi
     portalCam.position.set((camera.position.x) * 2, 1.5, 4 + Math.min(gd, 20) * 0.3);
     portalCam.lookAt(0, 1.3, -10);
@@ -645,11 +652,12 @@ function adaptQuality(rawDt) {
   if (perfAcc < 2) return;
   const fps = perfN / perfAcc;
   perfAcc = 0; perfN = 0;
-  if (fps < 40 && quality > 0.6) {
+  if (fps < (LITE ? 24 : 40) && useBloom) { useBloom = false; return; }
+  if (fps < (LITE ? 24 : 40) && quality > 0.6) {
     quality = Math.max(0.6, quality * 0.8);
     renderer.setPixelRatio(quality);
     lastW = 0; // keyingi kadrda o'lchamlarni qayta hisoblash
-    fireCount = Math.max(800, Math.round(fireCount * 0.75));
+    fireCount = Math.max(300, Math.round(fireCount * 0.75));
     fGeo.setDrawRange(0, fireCount);
   }
 }
@@ -658,6 +666,7 @@ let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   if (!canvas.offsetParent) { last = now; return; } // sahifa yashirin — chizmaymiz
+  if (FRAME_MIN && now - last < FRAME_MIN) return; // telefonda ~30 fps
   if (canvas.clientWidth !== lastW || canvas.clientHeight !== lastH) resize();
   const rawDt = (now - last) / 1000;
   const dt = Math.min(0.25, rawDt);
@@ -683,7 +692,7 @@ function frame(now) {
     bloom.strength = 0.22;
     renderer.toneMappingExposure = 0.45;
   }
-  composer.render(dt);
+  if (useBloom) composer.render(dt); else renderer.render(renderPass.scene, camera);
   adaptQuality(rawDt);
 
   const fl = Math.pow(Math.sin(Math.PI * S.paradise), 1.5);

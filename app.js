@@ -361,9 +361,9 @@
   const applyTheme = () => document.documentElement.classList.toggle("light", state.theme === "light");
   $("themeBtn").onclick = () => { state.theme = state.theme === "light" ? "dark" : "light"; save(); applyTheme(); };
 
-  // Oxirgi 60 kunlik tarixni saqlash
+  // Tarix: oxirgi 400 ta zikr qilingan kun saqlanadi (taxminan bir yildan ko'proq)
   const keys = Object.keys(state.history).sort();
-  keys.slice(0, Math.max(0, keys.length - 60)).forEach((k) => delete state.history[k]);
+  keys.slice(0, Math.max(0, keys.length - 400)).forEach((k) => delete state.history[k]);
   if (!Array.isArray(state.favs)) state.favs = DEFAULT_FAVS.slice();
 
   applyTheme();
