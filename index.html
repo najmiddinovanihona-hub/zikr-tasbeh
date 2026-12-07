@@ -19,7 +19,11 @@
   <nav class="chips" id="zikrList" aria-label="Zikrlar ro'yxati"></nav>
 
   <main class="card">
-    <canvas id="scene" class="scene" aria-label="Olov ustidagi ko'prik — siz oldinga sakraysiz"></canvas>
+    <div class="scene-wrap">
+      <canvas id="scene" class="scene" aria-label="Olov ustidagi ko'prik — siz oldinga sakraysiz"></canvas>
+      <div id="flash"></div>
+      <div id="bless">Barakalloh!</div>
+    </div>
     <p class="arabic" id="arabic" lang="ar" dir="rtl"></p>
     <p class="latin" id="latin"></p>
     <p class="meaning" id="meaning"></p>
@@ -68,7 +72,23 @@
 
   <footer>Ekranni bosing yoki <kbd>Probel</kbd> tugmasini bosing · Ma'lumotlar faqat qurilmangizda saqlanadi</footer>
 
-  <script src="scene.js"></script>
   <script src="app.js"></script>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+  <script type="module" src="scene3d.js"></script>
+  <script>
+    // 3D yuklanmasa (eski qurilma yoki internet yo'q) — oddiy 2D sahna
+    setTimeout(() => {
+      if (window.Scene) return;
+      const s = document.createElement("script");
+      s.src = "scene.js";
+      s.onload = () => { const st = window.sceneState; if (st && window.Scene) window.Scene.update(st.sn, st.st, false); };
+      document.body.appendChild(s);
+    }, 6000);
+  </script>
 </body>
 </html>

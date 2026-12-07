@@ -6,7 +6,7 @@ Zikrlarni sanash uchun oddiy, tez va oflayn ishlaydigan veb-ilova.
 
 ## Imkoniyatlar
 
-- Birinchi shaxs sahnasi: siz olov ustidagi ingichka ko'prikda turibsiz, har bir zikrda keyingi toshga sakraysiz; maqsadga yetganda darvozadan jannatga kirasiz
+- Realistik 3D sahna (Three.js, birinchi shaxs): siz harakatlanuvchi lava va olov ustidagi ingichka ko'prikda turibsiz, har bir zikrda keyingi toshga sakraysiz; ko'prik oxiridagi darvoza ichidan jannat ko'rinadi, maqsadga yetganda unga kirasiz (o'tlar, mevali daraxtlar, daryo, saroy). Eski qurilmalarda avtomatik 2D sahnaga o'tadi
 - 7 ta tayyor zikr (arabcha matn, o'qilishi va ma'nosi bilan)
 - O'z zikringizni qo'shish va o'chirish
 - Maqsad: 33, 99, 100, 1000 yoki cheksiz; maqsadga yetganda tebranish va animatsiya
@@ -28,4 +28,4 @@ npx serve .
 
 ## Texnologiyalar
 
-Sof HTML, CSS va JavaScript — hech qanday kutubxona yo'q.
+HTML, CSS, JavaScript va [Three.js](https://threejs.org) (3D sahna uchun, CDN orqali).

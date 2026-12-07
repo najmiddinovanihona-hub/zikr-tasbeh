@@ -84,6 +84,7 @@
     }
     const st = t > 0 ? t : 33;
     const sn = n > 0 && n % st === 0 ? st : n % st;
+    window.sceneState = { sn, st };
     window.Scene?.update(sn, st, animate);
   }
 
