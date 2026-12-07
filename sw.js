@@ -1,4 +1,4 @@
-const CACHE = "zikr-v1";
+const CACHE = "zikr-v2";
 const FILES = ["./", "index.html", "style.css", "app.js", "scene.js", "manifest.json", "icon.svg"];
 
 self.addEventListener("install", (e) => {

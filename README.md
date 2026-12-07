@@ -6,7 +6,7 @@ Zikrlarni sanash uchun oddiy, tez va oflayn ishlaydigan veb-ilova.
 
 ## Imkoniyatlar
 
-- Multfilm sahnasi: kichkina odam olov ustidagi ingichka ko'prikda har bir zikrda toshdan toshga sakraydi; maqsadga yetganda jannat manzarasi ochiladi
+- Birinchi shaxs sahnasi: siz olov ustidagi ingichka ko'prikda turibsiz, har bir zikrda keyingi toshga sakraysiz; maqsadga yetganda darvozadan jannatga kirasiz
 - 7 ta tayyor zikr (arabcha matn, o'qilishi va ma'nosi bilan)
 - O'z zikringizni qo'shish va o'chirish
 - Maqsad: 33, 99, 100, 1000 yoki cheksiz; maqsadga yetganda tebranish va animatsiya

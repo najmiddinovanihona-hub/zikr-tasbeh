@@ -1,5 +1,5 @@
-// Multfilm sahnasi: kichkina odam olov ustidagi ingichka ko'prikda toshdan toshga sakraydi.
-// Maqsadga yetganda jannat manzarasi ochiladi.
+// Birinchi shaxs sahnasi: siz olov ustidagi ingichka ko'prikda turibsiz.
+// Har bir zikrda keyingi toshga sakraysiz; maqsadga yetganda darvozadan jannatga kirasiz.
 (() => {
   const cv = document.getElementById("scene");
   if (!cv) return;
@@ -12,23 +12,31 @@
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
-  window.addEventListener("resize", resize);
   resize();
 
-  const STEP = 62, JUMP_MS = 340, JUMP_H = 40;
-  const S = { from: 0, to: 0, target: 33, jumpAt: -1, cam: 0, snapCam: true, paradise: 0, paradiseGoal: 0 };
+  const JUMP_MS = 380, LAVA_Y = -5, D = 1.6; // D — toshlar orasidagi masofa
+  const S = { from: 0, to: 0, target: 33, jumpAt: -1, paradise: 0, paradiseGoal: 0, last: 0 };
   const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   const ease = (p) => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
   const mod = (a, b) => ((a % b) + b) % b;
-  const particles = [];
+  const embers = [];
+  const cam = { x: 0, y: 0.7, z: 0, hz: 0, F: 0 };
+
+  // 3D nuqtani ekranga proyeksiya qilish
+  const proj = (c, x, y, z) => {
+    const dz = z - c.z;
+    if (dz < 0.12) return null;
+    const s = c.F / dz;
+    return { x: W / 2 + (x - c.x) * s, y: c.hz + (c.y - y) * s, s, dz };
+  };
 
   function update(shown, target, animate) {
     const now = performance.now();
     const wrap = animate && target === S.target && S.to === S.target && shown === 1;
     if (!animate || target !== S.target || (!wrap && Math.abs(shown - S.to) > 1)) {
-      S.target = target; S.from = S.to = shown; S.jumpAt = -1; S.snapCam = true;
+      S.target = target; S.from = S.to = shown; S.jumpAt = -1;
     } else if (wrap) {
-      S.from = 0; S.to = 1; S.jumpAt = now; S.snapCam = true;
+      S.from = 0; S.to = 1; S.jumpAt = now;
     } else if (shown !== S.to) {
       S.from = S.to; S.to = shown; S.jumpAt = now;
     }
@@ -36,133 +44,178 @@
     if (!animate) S.paradise = S.paradiseGoal;
   }
 
-  // ---------- Do'zax ----------
-  function drawHell(t, gy) {
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, "#1a0404"); g.addColorStop(0.55, "#4a0c06"); g.addColorStop(1, "#8a1c05");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // ================= DO'ZAX =================
+  function drawHell(t) {
+    const hz = cam.hz;
+    const sky = ctx.createLinearGradient(0, 0, 0, hz);
+    sky.addColorStop(0, "#0d0202"); sky.addColorStop(1, "#6a1a06");
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz + 1);
 
-    // uzoqdagi qoyalar (parallaks)
-    const pc = S.cam * 0.25, o = mod(pc, 40), base = Math.floor(pc / 40);
-    ctx.fillStyle = "#2a0705";
-    ctx.beginPath(); ctx.moveTo(0, H);
-    for (let i = -1; i <= W / 40 + 2; i++) ctx.lineTo(i * 40 - o, gy + 20 - (30 + rnd(i + base) * 70));
-    ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+    // uzoqdagi qoyalar
+    ctx.fillStyle = "#1f0503";
+    ctx.beginPath(); ctx.moveTo(0, hz);
+    for (let x = 0; x <= W + 24; x += 24) ctx.lineTo(x, hz - 6 - rnd(Math.floor(x / 24) + 3) * 30);
+    ctx.lineTo(W, hz); ctx.closePath(); ctx.fill();
 
-    // lava
-    const ly = H * 0.82;
-    const lg = ctx.createLinearGradient(0, ly, 0, H);
-    lg.addColorStop(0, "#ff8a00"); lg.addColorStop(1, "#b31200");
-    ctx.fillStyle = lg;
-    ctx.beginPath(); ctx.moveTo(0, H);
-    for (let x = 0; x <= W + 8; x += 8) ctx.lineTo(x, ly + Math.sin(t * 2 + x * 0.05) * 3);
-    ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+    // pastdagi lava tubsizligi
+    const lg = ctx.createLinearGradient(0, hz, 0, H);
+    lg.addColorStop(0, "#ffb020"); lg.addColorStop(0.25, "#ff5a00"); lg.addColorStop(1, "#7a0f00");
+    ctx.fillStyle = lg; ctx.fillRect(0, hz, W, H - hz);
 
-    // olov tillari
-    const fg = ctx.createLinearGradient(0, ly - 40, 0, ly);
-    fg.addColorStop(0, "rgba(255,220,80,.9)"); fg.addColorStop(1, "rgba(255,80,0,.9)");
-    ctx.fillStyle = fg;
-    for (let x = -8; x <= W + 16; x += 16) {
-      const h = 14 + 14 * (0.5 + 0.5 * Math.sin(t * 7 + x * 0.37)) + rnd(x) * 10;
-      const sway = Math.sin(t * 5 + x) * 3;
+    // ufq yog'dusi
+    const hg = ctx.createLinearGradient(0, hz - 30, 0, hz + 30);
+    hg.addColorStop(0, "rgba(255,150,30,0)"); hg.addColorStop(0.5, "rgba(255,190,60,.6)"); hg.addColorStop(1, "rgba(255,150,30,0)");
+    ctx.fillStyle = hg; ctx.fillRect(0, hz - 30, W, 60);
+
+    // lava to'lqinlari (siz oldinga yurganda yaqinlashadi)
+    ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(255,230,140,.28)";
+    const z0 = Math.floor(cam.z / 0.8) + 1;
+    for (let i = 0; i < 45; i++) {
+      const z = (z0 + i) * 0.8;
+      const p = proj(cam, 0, LAVA_Y, z);
+      if (!p || p.y > H + 4) continue;
       ctx.beginPath();
-      ctx.moveTo(x - 8, ly + 2);
-      ctx.quadraticCurveTo(x - 6, ly - h * 0.6, x + sway, ly - h);
-      ctx.quadraticCurveTo(x + 6, ly - h * 0.6, x + 8, ly + 2);
-      ctx.fill();
+      for (let x = 0; x <= W; x += 10) {
+        const y = p.y + Math.sin(x * 0.03 + t * 2 + z * 3) * Math.min(6, p.s * 0.06);
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
     }
 
-    // uchqunlar
-    for (let k = 0; k < 2; k++) {
-      if (particles.length < 120) particles.push({
-        x: Math.random() * W, y: ly, vy: -(0.5 + Math.random() * 1.3),
-        vx: (Math.random() - 0.5) * 0.5, life: 1, r: 1 + Math.random() * 2.2,
-      });
-    }
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i];
-      p.x += p.vx; p.y += p.vy; p.life -= 0.012;
-      if (p.life <= 0) { particles.splice(i, 1); continue; }
-      ctx.fillStyle = `rgba(255,${120 + Math.round(p.life * 120)},40,${p.life})`;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // boshlang'ich qoya
-    const sx0 = -S.cam;
-    ctx.fillStyle = "#3a1410";
-    ctx.beginPath();
-    ctx.moveTo(sx0 - 400, gy - 5); ctx.lineTo(sx0 - 14, gy - 5);
-    ctx.lineTo(sx0 - 22, H); ctx.lineTo(sx0 - 400, H); ctx.closePath(); ctx.fill();
-
-    // jannat darvozasi va yashil qirg'oq
-    const gx = S.target * STEP - S.cam;
-    if (gx > -200 && gx < W + 200) {
-      const glow = ctx.createRadialGradient(gx, gy - 30, 5, gx, gy - 30, 90);
-      glow.addColorStop(0, "rgba(255,230,140,.85)"); glow.addColorStop(1, "rgba(255,230,140,0)");
-      ctx.fillStyle = glow; ctx.fillRect(gx - 90, gy - 120, 180, 180);
-      ctx.fillStyle = "#2f6b3a";
-      ctx.beginPath();
-      ctx.moveTo(gx + 14, gy - 5); ctx.lineTo(gx + 400, gy - 5); ctx.lineTo(gx + 400, H); ctx.lineTo(gx + 22, H);
-      ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(gx - 20, gy - 5); ctx.lineTo(gx - 20, gy - 50);
-      ctx.arc(gx, gy - 50, 20, Math.PI, 0); ctx.lineTo(gx + 20, gy - 5); ctx.stroke();
-    }
-
-    // ingichka ko'prik va toshlar
-    const k0 = Math.max(0, Math.floor(S.cam / STEP) - 1);
-    const k1 = Math.min(S.target, Math.ceil((S.cam + W) / STEP) + 1);
-    ctx.strokeStyle = "#8a6a45"; ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    for (let k = k0; k < k1; k++) {
-      const a = k * STEP - S.cam, b = (k + 1) * STEP - S.cam;
-      ctx.moveTo(a, gy); ctx.quadraticCurveTo((a + b) / 2, gy + 7, b, gy);
-    }
-    ctx.stroke();
-
-    ctx.font = "10px system-ui, sans-serif"; ctx.textAlign = "center";
-    for (let k = k0; k <= k1; k++) {
-      const x = k * STEP - S.cam;
-      const w = 22 + rnd(k) * 8;
-      const gold = k === S.target;
-      ctx.fillStyle = gold ? "#c9a227" : "#5d5550";
-      ctx.beginPath(); ctx.ellipse(x, gy + 1, w / 2, 6, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = gold ? "#f3d675" : "#8d857e";
-      ctx.beginPath(); ctx.ellipse(x - 1, gy - 1.5, w / 2 - 3, 3, 0, 0, Math.PI * 2); ctx.fill();
-      if (k > 0) {
-        ctx.fillStyle = k <= S.to ? "rgba(255,215,120,.9)" : "rgba(255,170,130,.45)";
-        ctx.fillText(String(k), x, gy + 20);
+    // ikki chetdagi olov tillari (uzoqdan yaqinga)
+    const fk0 = Math.floor(cam.z / 0.9) + 1;
+    for (let i = 34; i >= 0; i--) {
+      const k = fk0 + i, z = k * 0.9;
+      for (const sideSeed of [1, 2]) {
+        const side = sideSeed === 1 ? -1 : 1;
+        const x = side * (2.2 + rnd(k * 7 + sideSeed) * 7);
+        const flick = 0.75 + 0.25 * Math.sin(t * 8 + k * 1.7 + sideSeed);
+        const hgt = (2.5 + rnd(k * 11 + sideSeed) * 3) * flick;
+        const b = proj(cam, x, LAVA_Y, z), tip = proj(cam, x + Math.sin(t * 5 + k) * 0.2, LAVA_Y + hgt, z);
+        if (!b || !tip) continue;
+        const w = 0.5 * b.s;
+        if (w < 0.6) continue;
+        ctx.fillStyle = `rgba(255,${110 + Math.round(70 * flick)},20,.85)`;
+        ctx.beginPath();
+        ctx.moveTo(b.x - w, b.y);
+        ctx.quadraticCurveTo(b.x - w * 0.8, (b.y + tip.y) / 2, tip.x, tip.y);
+        ctx.quadraticCurveTo(b.x + w * 0.8, (b.y + tip.y) / 2, b.x + w, b.y);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,230,110,.85)";
+        ctx.beginPath();
+        ctx.moveTo(b.x - w * 0.45, b.y);
+        ctx.quadraticCurveTo(b.x - w * 0.3, (b.y * 2 + tip.y) / 3, (tip.x + b.x) / 2, (b.y + tip.y) / 2);
+        ctx.quadraticCurveTo(b.x + w * 0.3, (b.y * 2 + tip.y) / 3, b.x + w * 0.45, b.y);
+        ctx.fill();
       }
     }
+
+    // jannat darvozasi (ko'prik oxirida)
+    const kNear = Math.max(0, Math.floor(cam.z / D));
+    const kFar = Math.min(S.target, kNear + 22);
+    const g = proj(cam, 0, 0, S.target * D);
+    if (g && S.target <= kFar) {
+      const s = g.s, L = g.x - 0.9 * s, R = g.x + 0.9 * s, top = g.y - 2.0 * s, r = 0.9 * s;
+      const glow = ctx.createRadialGradient(g.x, g.y - s, 2, g.x, g.y - s, 3.2 * s + 30);
+      glow.addColorStop(0, "rgba(255,240,170,.9)"); glow.addColorStop(1, "rgba(255,220,120,0)");
+      ctx.fillStyle = glow; ctx.fillRect(g.x - 3.2 * s - 30, g.y - 4.2 * s - 30, 6.4 * s + 60, 6.4 * s + 60);
+      const inside = ctx.createLinearGradient(0, top - r, 0, g.y);
+      inside.addColorStop(0, "#bfe9ff"); inside.addColorStop(0.6, "#e9f9ff"); inside.addColorStop(1, "#8ee08a");
+      ctx.fillStyle = inside;
+      ctx.beginPath(); ctx.moveTo(L, g.y); ctx.lineTo(L, top); ctx.arc(g.x, top, r, Math.PI, 0); ctx.lineTo(R, g.y); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = Math.max(2, 0.14 * s);
+      ctx.stroke();
+    }
+
+    // ingichka ko'prik taxtasi
+    ctx.fillStyle = "#6e4f30";
+    for (let k = kFar - 1; k >= kNear - 1; k--) {
+      if (k < 0) continue;
+      const left = [], right = [];
+      for (let j = 0; j <= 6; j++) {
+        const z = (k + j / 6) * D, sag = -Math.sin(Math.PI * j / 6) * 0.15;
+        const a = proj(cam, -0.07, sag, z), b = proj(cam, 0.07, sag, z);
+        if (a && b) { left.push(a); right.push(b); }
+      }
+      if (left.length < 2) continue;
+      ctx.beginPath();
+      left.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y);
+      ctx.closePath(); ctx.fill();
+    }
+
+    // toshlar (uzoqdan yaqinga)
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (let k = kFar; k >= kNear; k--) {
+      if (k === 0) continue;
+      const p = proj(cam, 0, 0, k * D);
+      if (!p) continue;
+      const w = (0.85 + rnd(k) * 0.3) * p.s;
+      const flat = Math.max(0.18, Math.min(0.6, cam.y / p.dz));
+      const h = w * flat;
+      const gold = k === S.target;
+      ctx.fillStyle = gold ? "#9c7a12" : "#3d3632";
+      ctx.beginPath(); ctx.ellipse(p.x, p.y + 0.1 * p.s, w / 2, h / 2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = gold ? "#e9c46a" : "#7b726b";
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, w / 2, h / 2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = gold ? "#fff1b8" : "#9b928a";
+      ctx.beginPath(); ctx.ellipse(p.x - w * 0.08, p.y - h * 0.12, w * 0.3, h * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+      const fs = Math.min(30, p.s * 0.28);
+      if (fs >= 7) {
+        ctx.font = `bold ${fs}px system-ui, sans-serif`;
+        ctx.fillStyle = k <= S.to ? "rgba(255,210,90,.95)" : "rgba(40,20,15,.75)";
+        ctx.fillText(String(k), p.x, p.y);
+      }
+    }
+
+    // ko'tarilayotgan uchqunlar
+    for (let n = 0; n < 2; n++) {
+      if (embers.length < 90) embers.push({
+        x: Math.random() * W, y: H + 4, vy: -(0.8 + Math.random() * 1.8),
+        vx: (Math.random() - 0.5) * 0.6, life: 1, r: 1 + Math.random() * 2.4,
+      });
+    }
+    for (let i = embers.length - 1; i >= 0; i--) {
+      const e = embers[i];
+      e.x += e.vx; e.y += e.vy; e.life -= 0.009;
+      if (e.life <= 0 || e.y < 0) { embers.splice(i, 1); continue; }
+      ctx.fillStyle = `rgba(255,${120 + Math.round(e.life * 120)},40,${e.life})`;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // qorong'i chetlar
+    const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+    v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.55)");
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
   }
 
-  // ---------- Jannat ----------
-  function drawTree(x, gy, s) {
-    ctx.fillStyle = "#8b5a2b"; ctx.fillRect(x - 3 * s, gy - 30 * s, 6 * s, 26 * s);
+  // ================= JANNAT =================
+  function drawTree(p, fruitSeed) {
+    const s = p.s;
+    ctx.fillStyle = "#8b5a2b"; ctx.fillRect(p.x - 0.08 * s, p.y - 1.1 * s, 0.16 * s, 1.1 * s);
     ctx.fillStyle = "#3e9a44";
-    [[0, -40, 16], [-11, -32, 11], [11, -32, 11]].forEach(([dx, dy, r]) => {
-      ctx.beginPath(); ctx.arc(x + dx * s, gy + dy * s, r * s, 0, Math.PI * 2); ctx.fill();
+    [[0, -1.5, 0.6], [-0.4, -1.15, 0.42], [0.4, -1.15, 0.42]].forEach(([dx, dy, r]) => {
+      ctx.beginPath(); ctx.arc(p.x + dx * s, p.y + dy * s, r * s, 0, Math.PI * 2); ctx.fill();
     });
-    ctx.fillStyle = "#e63946";
-    [[-6, -42], [5, -36], [-12, -30], [10, -44], [1, -48]].forEach(([dx, dy]) => {
-      ctx.beginPath(); ctx.arc(x + dx * s, gy + dy * s, 2.2 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = fruitSeed > 0.5 ? "#e63946" : "#ffb703";
+    [[-0.2, -1.55], [0.2, -1.3], [-0.45, -1.1], [0.38, -1.62], [0.02, -1.8]].forEach(([dx, dy]) => {
+      ctx.beginPath(); ctx.arc(p.x + dx * s, p.y + dy * s, Math.max(1, 0.07 * s), 0, Math.PI * 2); ctx.fill();
     });
   }
 
-  function drawParadise(t, gy) {
-    const top = gy - 5;
-    const sky = ctx.createLinearGradient(0, 0, 0, top);
-    sky.addColorStop(0, "#7cc8ff"); sky.addColorStop(1, "#e3f6ff");
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  function drawParadise(t) {
+    const c = { x: Math.sin(t * 0.5) * 0.05, y: 0.9, z: t * 0.35, hz: H * 0.4, F: H * 0.55 };
+    const hz = c.hz;
+
+    const sky = ctx.createLinearGradient(0, 0, 0, hz);
+    sky.addColorStop(0, "#6ec3ff"); sky.addColorStop(1, "#e6f7ff");
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, hz + 1);
 
     // quyosh
-    const sx = W * 0.84, sy = H * 0.2;
+    const sx = W * 0.8, sy = H * 0.14;
     ctx.save(); ctx.translate(sx, sy); ctx.rotate(t * 0.3);
     ctx.strokeStyle = "rgba(255,214,90,.8)"; ctx.lineWidth = 3;
-    for (let i = 0; i < 12; i++) {
-      ctx.rotate(Math.PI / 6);
-      ctx.beginPath(); ctx.moveTo(24, 0); ctx.lineTo(34, 0); ctx.stroke();
-    }
+    for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(24, 0); ctx.lineTo(34, 0); ctx.stroke(); }
     ctx.restore();
     ctx.fillStyle = "#ffe066"; ctx.beginPath(); ctx.arc(sx, sy, 18, 0, Math.PI * 2); ctx.fill();
 
@@ -170,138 +223,115 @@
     ctx.fillStyle = "rgba(255,255,255,.95)";
     for (let i = 0; i < 3; i++) {
       const x = mod(i * (W / 3) + t * 12, W + 100) - 50, y = 22 + i * 14;
-      [[0, 0, 12], [12, -5, 14], [26, 0, 11]].forEach(([dx, dy, r]) => {
-        ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, Math.PI * 2); ctx.fill();
-      });
+      [[0, 0, 12], [12, -5, 14], [26, 0, 11]].forEach(([dx, dy, r]) => { ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, Math.PI * 2); ctx.fill(); });
     }
 
-    // uzoqdagi saroy
-    const px = W * 0.55, py = top - 34;
-    ctx.fillStyle = "#fff6dc"; ctx.fillRect(px - 26, py, 52, 30);
+    // ufqdagi saroy
+    const px = W / 2, py = hz - 22;
+    ctx.fillStyle = "#fff6dc"; ctx.fillRect(px - 24, py, 48, 22);
+    ctx.fillStyle = "#f0c75e"; ctx.beginPath(); ctx.arc(px, py, 16, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = "#fff6dc"; ctx.fillRect(px - 34, py - 16, 5, 38); ctx.fillRect(px + 29, py - 16, 5, 38);
     ctx.fillStyle = "#f0c75e";
-    ctx.beginPath(); ctx.arc(px, py, 18, Math.PI, 0); ctx.fill();
-    ctx.fillStyle = "#fff6dc"; ctx.fillRect(px - 36, py - 18, 6, 48); ctx.fillRect(px + 30, py - 18, 6, 48);
-    ctx.fillStyle = "#f0c75e";
-    ctx.beginPath(); ctx.arc(px - 33, py - 18, 4, Math.PI, 0); ctx.arc(px + 33, py - 18, 4, Math.PI, 0); ctx.fill();
+    ctx.beginPath(); ctx.arc(px - 31.5, py - 16, 3.5, Math.PI, 0); ctx.arc(px + 31.5, py - 16, 3.5, Math.PI, 0); ctx.fill();
 
     // tepaliklar
     ctx.fillStyle = "#9be08a";
-    ctx.beginPath(); ctx.moveTo(0, top);
-    for (let x = 0; x <= W; x += 10) ctx.lineTo(x, top - 18 - Math.sin(x * 0.02 + 1) * 12);
-    ctx.lineTo(W, top); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, hz);
+    for (let x = 0; x <= W; x += 10) ctx.lineTo(x, hz - 8 - Math.abs(Math.sin(x * 0.015 + 1)) * 14 * (Math.abs(x - px) > 45 ? 1 : 0.2));
+    ctx.lineTo(W, hz); ctx.closePath(); ctx.fill();
 
-    // yashil yer
-    ctx.fillStyle = "#5cbf5a"; ctx.fillRect(0, top, W, H - top);
+    // o'tloq
+    const gg = ctx.createLinearGradient(0, hz, 0, H);
+    gg.addColorStop(0, "#8fd86f"); gg.addColorStop(1, "#3f9e45");
+    ctx.fillStyle = gg; ctx.fillRect(0, hz, W, H - hz);
 
-    // daryo
-    const ry = H * 0.84;
-    ctx.fillStyle = "#4fb3e8"; ctx.fillRect(0, ry, W, H * 0.11);
-    ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 2;
-    for (let i = 0; i < 10; i++) {
-      const x = mod(i * 47 + t * 30, W + 40) - 20, y = ry + 5 + (i % 3) * 6;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 12, y); ctx.stroke();
+    // oltin yo'lak va daryo
+    const strip = (x0, x1, color) => {
+      const a = proj(c, x0, 0, c.z + 0.3), b = proj(c, x1, 0, c.z + 0.3), d = proj(c, x0, 0, c.z + 200), e = proj(c, x1, 0, c.z + 200);
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(d.x, d.y); ctx.lineTo(e.x, e.y); ctx.lineTo(b.x, b.y); ctx.closePath(); ctx.fill();
+    };
+    strip(-0.45, 0.45, "#f6e7b0");
+    strip(1.6, 2.8, "#4fb3e8");
+    ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 2;
+    for (let i = 0; i < 30; i++) {
+      const z = Math.floor(c.z / 0.7) * 0.7 + 0.7 + i * 0.7 + (t * 0.4) % 0.7;
+      const p = proj(c, 2.0 + rnd(Math.floor(z / 0.7)) * 0.5, 0, z);
+      if (!p || p.y > H) continue;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + 0.25 * p.s, p.y); ctx.stroke();
     }
-
-    // daraxtlar
-    drawTree(W * 0.1, top, 1);
-    drawTree(W * 0.7, top, 0.85);
-    drawTree(W * 0.93, top, 1.1);
 
     // gullar
     const cols = ["#ff6b9a", "#ffd166", "#ffffff", "#c77dff", "#ff8c42"];
-    for (let i = 0; i < 16; i++) {
-      const x = rnd(i) * W, y = top + 8 + rnd(i + 50) * (ry - top - 14);
-      ctx.fillStyle = cols[i % cols.length];
+    const f0 = Math.floor(c.z / 0.35) + 1;
+    for (let i = 70; i >= 0; i--) {
+      const k = f0 + i;
+      const side = rnd(k * 5) > 0.5 ? 1 : -1;
+      let x = side * (0.6 + rnd(k * 9) * 4.5);
+      if (x > 1.5 && x < 2.9) x += 1.5;
+      const p = proj(c, x, 0, k * 0.35);
+      if (!p || p.y > H + 5) continue;
+      const r = Math.max(0.8, 0.05 * p.s);
+      ctx.fillStyle = cols[k % cols.length];
       for (let a = 0; a < 4; a++) {
-        ctx.beginPath(); ctx.arc(x + Math.cos(a * Math.PI / 2) * 2.5, y + Math.sin(a * Math.PI / 2) * 2.5, 2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x + Math.cos(a * Math.PI / 2) * r, p.y + Math.sin(a * Math.PI / 2) * r * 0.6, r, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.fillStyle = "#f4a300"; ctx.beginPath(); ctx.arc(x, y, 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f4a300"; ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.7, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // daraxtlar ikki tomonda (uzoqdan yaqinga)
+    const t0 = Math.floor(c.z / 1.8) + 1;
+    for (let i = 25; i >= 0; i--) {
+      const k = t0 + i;
+      for (const side of [-1, 1]) {
+        const x = side < 0 ? -(1.2 + rnd(k * 3) * 1.4) : 3.3 + rnd(k * 13) * 1.5;
+        const p = proj(c, x, 0, k * 1.8 + (side > 0 ? 0.9 : 0));
+        if (!p || p.dz < 0.5) continue;
+        drawTree(p, rnd(k + side));
+      }
     }
 
     // yaltiroq uchqunlar
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 14; i++) {
       const a = 0.5 + 0.5 * Math.sin(t * 3 + i * 1.7);
       ctx.fillStyle = `rgba(255,240,170,${a})`;
-      ctx.beginPath(); ctx.arc(rnd(i + 90) * W, rnd(i + 120) * top * 0.8, 1.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(rnd(i + 90) * W, rnd(i + 120) * hz, 1.8, 0, Math.PI * 2); ctx.fill();
     }
-  }
-
-  // ---------- Odamcha ----------
-  function drawPerson(x, y, t, jp, happy) {
-    const air = jp >= 0 ? Math.sin(Math.PI * jp) : 0;
-    const bob = jp < 0 ? Math.sin(t * (happy ? 8 : 3)) * (happy ? 2 : 1) : 0;
-    ctx.save(); ctx.translate(x, y + bob);
-    ctx.lineCap = "round"; ctx.lineJoin = "round";
-
-    ctx.strokeStyle = "#2b2b2b"; ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.moveTo(-3, -12); ctx.lineTo(-4 - air * 3, -air * 6);
-    ctx.moveTo(3, -12); ctx.lineTo(4 + air * 3, -air * 6);
-    ctx.stroke();
-
-    ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#cfc8b8"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(-7, -32); ctx.lineTo(7, -32); ctx.lineTo(10, -11); ctx.lineTo(-10, -11);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#3fa37a"; ctx.fillRect(-8.5, -20, 17, 2.5);
-
-    const up = happy ? 1 : air;
-    const wave = happy ? Math.sin(t * 10) * 3 : 0;
-    const lh = [-12 - up * 2, -18 - up * 22 + wave], rh = [12 + up * 2, -18 - up * 22 - wave];
-    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(-6, -29); ctx.lineTo(lh[0], lh[1]); ctx.moveTo(6, -29); ctx.lineTo(rh[0], rh[1]); ctx.stroke();
-    ctx.fillStyle = "#f3c89f";
-    [lh, rh].forEach(([hx, hy]) => { ctx.beginPath(); ctx.arc(hx, hy, 2.5, 0, Math.PI * 2); ctx.fill(); });
-
-    ctx.beginPath(); ctx.arc(0, -41, 9, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath(); ctx.arc(0, -43, 9.3, Math.PI, Math.PI * 2); ctx.fill();
-
-    ctx.fillStyle = "#222";
-    ctx.beginPath(); ctx.arc(-3, -40.5, 1.3, 0, Math.PI * 2); ctx.arc(3, -40.5, 1.3, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#222"; ctx.lineWidth = 1.2;
-    if (happy) {
-      ctx.beginPath(); ctx.arc(0, -38.5, 3.2, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-      ctx.fillStyle = "rgba(255,120,120,.5)";
-      ctx.beginPath(); ctx.arc(-5.5, -38, 1.8, 0, Math.PI * 2); ctx.arc(5.5, -38, 1.8, 0, Math.PI * 2); ctx.fill();
-    } else {
-      ctx.beginPath(); ctx.moveTo(-5, -44); ctx.lineTo(-1.5, -43); ctx.moveTo(5, -44); ctx.lineTo(1.5, -43); ctx.stroke();
-      ctx.beginPath(); ctx.arc(0, -36.5, 1.4, 0, Math.PI * 2); ctx.fillStyle = "#222"; ctx.fill();
-    }
-    ctx.restore();
   }
 
   function frame(now) {
+    if (cv.clientWidth !== W || cv.clientHeight !== H) resize();
     const t = now / 1000;
     let jp = S.jumpAt < 0 ? -1 : (now - S.jumpAt) / JUMP_MS;
     if (jp >= 1) { jp = -1; S.jumpAt = -1; S.from = S.to; }
     const p = jp < 0 ? 1 : ease(jp);
-    const cx = (S.from + (S.to - S.from) * p) * STEP;
-    const lift = jp < 0 ? 0 : -Math.sin(Math.PI * jp) * JUMP_H;
+    const pos = S.from + (S.to - S.from) * p;
+    const lift = jp < 0 ? 0 : Math.sin(Math.PI * jp) * 0.4;
 
-    const camGoal = cx - W * 0.35;
-    if (S.snapCam) { S.cam = camGoal; S.snapCam = false; } else S.cam += (camGoal - S.cam) * 0.15;
+    cam.F = H * 0.6; cam.hz = H * 0.3;
+    cam.z = pos * D - 1.0;
+    cam.y = 0.85 + lift + Math.sin(t * 2) * 0.01;
+    cam.x = Math.sin(t * 1.1) * 0.03;
 
     const goal = S.paradiseGoal && jp >= 0 ? S.paradise : S.paradiseGoal;
     const dt = Math.min(0.1, (now - (S.last || now)) / 1000); S.last = now;
-    const speed = goal > S.paradise ? 0.9 : 2.5; // ochilish ~1.1s, yopilish ~0.4s
+    const speed = goal > S.paradise ? 0.9 : 2.5;
     S.paradise = goal > S.paradise ? Math.min(goal, S.paradise + speed * dt) : Math.max(goal, S.paradise - speed * dt);
 
-    const gy = Math.round(H * 0.62);
     ctx.clearRect(0, 0, W, H);
-    if (S.paradise < 0.99) drawHell(t, gy);
-    if (S.paradise > 0.01) { ctx.globalAlpha = S.paradise; drawParadise(t, gy); ctx.globalAlpha = 1; }
-
-    const sx = cx - S.cam;
-    const air = jp >= 0 ? Math.sin(Math.PI * jp) : 0;
-    ctx.fillStyle = "rgba(0,0,0,.35)";
-    ctx.beginPath(); ctx.ellipse(sx, gy - 4, 9 * (1 - air * 0.5), 2.5, 0, 0, Math.PI * 2); ctx.fill();
-    drawPerson(sx, gy - 5 + lift, t, jp, S.paradise > 0.5);
+    if (S.paradise < 0.99) drawHell(t);
+    if (S.paradise > 0.01) {
+      ctx.globalAlpha = S.paradise; drawParadise(t); ctx.globalAlpha = 1;
+      // darvozadan o'tishdagi nur
+      const flash = Math.sin(Math.PI * S.paradise) * 0.6;
+      if (flash > 0.01) { ctx.fillStyle = `rgba(255,248,220,${flash})`; ctx.fillRect(0, 0, W, H); }
+    }
 
     if (S.paradise > 0.3) {
       ctx.globalAlpha = Math.min(1, (S.paradise - 0.3) / 0.5);
-      ctx.font = "bold 22px system-ui, sans-serif"; ctx.textAlign = "center";
-      ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; ctx.strokeText("Barakalloh!", W / 2, 34);
-      ctx.fillStyle = "#1f6e45"; ctx.fillText("Barakalloh!", W / 2, 34);
+      ctx.font = "bold 24px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+      ctx.lineWidth = 4; ctx.strokeStyle = "#ffffff"; ctx.strokeText("Barakalloh!", W / 2, 36);
+      ctx.fillStyle = "#1f6e45"; ctx.fillText("Barakalloh!", W / 2, 36);
       ctx.globalAlpha = 1;
     }
     requestAnimationFrame(frame);
