@@ -2,6 +2,8 @@
 
 Zikrlarni sanash uchun oddiy, tez va oflayn ishlaydigan veb-ilova.
 
+**Ochish:** https://najmiddinovanihona-hub.github.io/zikr-tasbeh/
+
 ## Imkoniyatlar
 
 - Multfilm sahnasi: kichkina odam olov ustidagi ingichka ko'prikda har bir zikrda toshdan toshga sakraydi; maqsadga yetganda jannat manzarasi ochiladi
