@@ -13,7 +13,10 @@
 <body>
   <header class="top">
     <h1>Zikr</h1>
-    <button id="themeBtn" class="icon-btn" aria-label="Mavzuni almashtirish">◐</button>
+    <div class="top-btns">
+      <button id="soundBtn" class="icon-btn" aria-label="Ovozni o'chirish/yoqish">🔊</button>
+      <button id="themeBtn" class="icon-btn" aria-label="Mavzuni almashtirish">◐</button>
+    </div>
   </header>
 
   <nav class="chips" id="zikrList" aria-label="Zikrlar ro'yxati"></nav>
@@ -33,6 +36,7 @@
     <p class="arabic" id="arabic" lang="ar" dir="rtl"></p>
     <p class="latin" id="latin"></p>
     <p class="meaning" id="meaning"></p>
+    <button id="speakBtn" class="speak-btn" hidden>🔈 Tinglash</button>
 
     <button id="tapBtn" class="tap" aria-label="Sanash">
       <svg viewBox="0 0 200 200" class="ring" aria-hidden="true">
@@ -92,6 +96,7 @@
   <footer>Ekranni bosing yoki <kbd>Probel</kbd> tugmasini bosing · Ma'lumotlar faqat qurilmangizda saqlanadi</footer>
 
   <script src="zikrs.js"></script>
+  <script src="sound.js"></script>
   <script src="app.js"></script>
   <script type="importmap">
     { "imports": {

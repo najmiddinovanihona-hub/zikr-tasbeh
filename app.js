@@ -110,6 +110,7 @@
       save();
       render();
       $("rounds").textContent = `"${set.name}" to'plami yakunlandi! Alloh qabul qilsin 🤲`;
+      window.Sound?.setDone();
       return;
     }
     const [zid, cnt] = set.items[state.set.i];
@@ -137,6 +138,7 @@
     $("meaning").textContent = z.meaning || "";
     $("arabic").classList.toggle("long", (z.arabic || "").length > 45);
     $("latin").classList.toggle("long", z.latin.length > 45);
+    $("speakBtn").hidden = !(z.arabic && window.Sound?.canSpeak());
 
     if (t > 0) {
       const inRound = n % t;
@@ -157,6 +159,7 @@
     const st = t > 0 ? t : 33;
     const sn = n > 0 && n % st === 0 ? st : n % st;
     window.sceneState = { sn, st };
+    window.Sound?.setMode(sn === st && sn > 0 ? "paradise" : "hell");
     window.Scene?.update(sn, st, animate);
   }
 
@@ -186,7 +189,7 @@
   function render() { renderTargets(); renderList(); renderSetBar(); renderCounter(); renderStats(); }
 
   function add(delta) {
-    if (delta > 0 && state.set?.done) { advanceSet(); return; }
+    if (delta > 0 && state.set?.done) { advanceSet(); window.Sound?.undo(); return; }
     const z = currentZikr();
     const n = Math.max(0, (state.counts[z.id] || 0) + delta);
     if (n === (state.counts[z.id] || 0)) return;
@@ -200,7 +203,9 @@
     if (state.set) state.set.done = reached && n === t;
     save();
 
+    if (delta > 0) window.Sound?.tap(); else window.Sound?.undo();
     if (reached) {
+      window.Sound?.complete();
       vibrate([80, 60, 80]);
       const btn = $("tapBtn");
       btn.classList.remove("done"); void btn.offsetWidth; btn.classList.add("done");
@@ -345,6 +350,13 @@
     if (document.fullscreenElement) document.exitFullscreen();
     else (w.requestFullscreen || w.webkitRequestFullscreen)?.call(w);
   };
+
+  // ---------- Ovoz ----------
+  const renderSoundBtn = () => { $("soundBtn").textContent = window.Sound?.muted ? "🔇" : "🔊"; };
+  $("soundBtn").onclick = () => { window.Sound?.setMuted(!window.Sound.muted); renderSoundBtn(); };
+  $("speakBtn").onclick = () => window.Sound?.speak(currentZikr().arabic);
+  renderSoundBtn();
+  if (window.speechSynthesis) speechSynthesis.addEventListener?.("voiceschanged", () => renderCounter());
 
   const applyTheme = () => document.documentElement.classList.toggle("light", state.theme === "light");
   $("themeBtn").onclick = () => { state.theme = state.theme === "light" ? "dark" : "light"; save(); applyTheme(); };

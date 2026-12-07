@@ -10,6 +10,7 @@ Zikrlarni sanash uchun oddiy, tez va oflayn ishlaydigan veb-ilova.
 - 📚 Zikrlar to'plami: 44 ta zikr 7 kategoriyada (tasbeh, tavhid, istig'for, salovat, tong va kech, Alloh ismlari, Qur'on duolari) — arabcha matn, o'qilishi, ma'nosi va tavsiya etilgan sanog'i bilan; qidiruv va sevimlilar (★)
 - Tayyor to'plamlar: namozdan keyingi tasbehot, tong va kech zikrlari, istig'for, salovat, jannat so'rash, boqiyotus-solihot — zikrlar ketma-ket avtomatik almashadi
 - Sahnani butun ekranga yoyish (⛶)
+- Ovozlar (🔊, fayllarsiz — Web Audio): do'zaxda olov gumburlashi va chirsillashi, jannatda shabada, daryo, qushlar va yumshoq musiqa; har bosishda tasbeh doni, sakrash va toshga qo'nish tovushi, maqsadga yetganda qo'ng'iroqcha. Qurilmada arabcha ovoz bo'lsa — zikrni tinglash (🔈)
 - O'z zikringizni qo'shish va o'chirish
 - Maqsad: 1 dan 1000 gacha yoki cheksiz; maqsadga yetganda tebranish va animatsiya
 - Har bir zikr uchun alohida hisob, `−1` va nolga tushirish
