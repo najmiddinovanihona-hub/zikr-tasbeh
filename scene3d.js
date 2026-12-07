@@ -6,6 +6,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { Sky } from "three/addons/objects/Sky.js";
+import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 
 const canvas = document.getElementById("scene");
 const flash = document.getElementById("flash");
@@ -45,14 +46,24 @@ const n3 = (x, y, z) =>
   Math.sin(x * 1.7 + y * 3.1) * Math.sin(y * 2.3 + z * 1.3) * Math.sin(z * 2.9 + x * 0.7) +
   0.5 * Math.sin(x * 4.1 + z * 3.7 + y * 1.9) * Math.sin(y * 5.3 - x * 2.2);
 
-function rockGeo(seed, detail, amp) {
-  const g = new THREE.IcosahedronGeometry(1, detail);
+// Silliq (burchaksiz) tosh/barg geometriyasi: uchlar birlashtiriladi, normal'lar silliq hisoblanadi
+function rockGeo(seed, detail, amp, shadeAmp = 0.25) {
+  let g = new THREE.IcosahedronGeometry(1, detail);
+  g.deleteAttribute("normal");
+  g.deleteAttribute("uv");
+  g = mergeVertices(g);
   const p = g.attributes.position, v = new THREE.Vector3();
+  const col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
-    v.multiplyScalar(1 + amp * n3(v.x * 1.3 + seed, v.y * 1.3 + seed * 2, v.z * 1.3 - seed));
+    const big = n3(v.x * 1.3 + seed, v.y * 1.3 + seed * 2, v.z * 1.3 - seed);
+    const fine = n3(v.x * 4.1 - seed, v.y * 3.7 + seed, v.z * 4.3 + seed * 0.5);
+    v.multiplyScalar(1 + amp * (big + 0.25 * fine));
     p.setXYZ(i, v.x, v.y, v.z);
+    const sh = 1 + shadeAmp * (0.6 * fine + 0.4 * big);
+    col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = sh;
   }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
   g.computeVertexNormals();
   return g;
 }
@@ -122,8 +133,8 @@ lava.position.y = -8;
 hell.add(lava);
 
 // qoya ustunlari
-const rockMat = new THREE.MeshStandardMaterial({ color: 0x2b1d18, roughness: 0.95, flatShading: true });
-const spireGeos = [0, 1, 2, 3].map((i) => rockGeo(i * 3.7, 2, 0.35));
+const rockMat = new THREE.MeshStandardMaterial({ color: 0x2b1d18, roughness: 0.95, vertexColors: true });
+const spireGeos = [0, 1, 2, 3].map((i) => rockGeo(i * 3.7, 4, 0.35, 0.5));
 const SPIRE_SPAN = 140;
 const spires = [];
 for (let i = 0; i < 44; i++) {
@@ -140,18 +151,18 @@ for (let i = 0; i < 44; i++) {
 // uzoqdagi kanyon devorlari
 const walls = [];
 for (const side of [-1, 1]) {
-  const w = new THREE.Mesh(rockGeo(side * 9.1, 3, 0.3), rockMat);
+  const w = new THREE.Mesh(rockGeo(side * 9.1, 4, 0.3, 0.5), rockMat);
   w.scale.set(12, 30, 120);
   w.position.set(side * 48, -6, 0);
   hell.add(w); walls.push(w);
 }
 
 // ko'prik: toshlar, taxta, raqamlar
-const stoneMat = new THREE.MeshStandardMaterial({ color: 0x9a8d82, roughness: 0.9, flatShading: true });
+const stoneMat = new THREE.MeshStandardMaterial({ color: 0x9a8d82, roughness: 0.85, vertexColors: true });
 const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4a62a, metalness: 0.9, roughness: 0.3, emissive: 0x442200 });
 const beamMat = new THREE.MeshStandardMaterial({ color: 0x6a4a34, roughness: 1 });
-const stoneGeos = [0, 1, 2, 3, 4].map((i) => rockGeo(10 + i * 2.1, 2, 0.22));
-const beamGeo = new THREE.BoxGeometry(0.09, 0.05, D);
+const stoneGeos = [0, 1, 2, 3, 4].map((i) => rockGeo(10 + i * 2.1, 4, 0.2, 0.45));
+const beamGeo = new THREE.CylinderGeometry(0.035, 0.035, D, 12).rotateX(Math.PI / 2);
 const labelGeo = new THREE.PlaneGeometry(0.42, 0.42).rotateX(-Math.PI / 2);
 const numTex = new Map();
 function getNumTex(k) {
@@ -185,9 +196,9 @@ for (let i = 0; i < POOL; i++) {
 
 // jannat darvozasi
 const gate = new THREE.Group();
-const pillarGeo = new THREE.CylinderGeometry(0.07, 0.09, 2.0, 16);
+const pillarGeo = new THREE.CylinderGeometry(0.07, 0.09, 2.0, 24);
 [-0.85, 0.85].forEach((x) => { const p = new THREE.Mesh(pillarGeo, goldMat); p.position.set(x, 1.15, 0); gate.add(p); });
-const arch = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.07, 12, 40, Math.PI), goldMat);
+const arch = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.07, 20, 64, Math.PI), goldMat);
 arch.position.y = 2.15; gate.add(arch);
 const base = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.12, 0.6), goldMat);
 base.position.y = 0.1; gate.add(base);
@@ -415,7 +426,7 @@ function inFreeZone(x) { return Math.abs(x) < 0.8 || (x > 2.9 && x < 5.7); }
 
 // gullar
 {
-  const geo = new THREE.SphereGeometry(0.05, 6, 4);
+  const geo = new THREE.SphereGeometry(0.05, 10, 8);
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.6 });
   const PER = 260;
   const im = new THREE.InstancedMesh(geo, mat, PER * COPIES);
@@ -439,14 +450,14 @@ function inFreeZone(x) { return Math.abs(x) < 0.8 || (x > 2.9 && x < 5.7); }
 function makeTreeTemplate(seed) {
   const g = new THREE.Group();
   const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.12, 0.22, 2.4, 8).translate(0, 1.2, 0),
+    new THREE.CylinderGeometry(0.12, 0.24, 2.4, 20, 6).translate(0, 1.2, 0),
     new THREE.MeshStandardMaterial({ color: 0x5a3b22, roughness: 1 })
   );
   g.add(trunk);
-  const leafMat = new THREE.MeshStandardMaterial({ color: [0x2f7a2f, 0x3b8f35, 0x4a9e3c][seed % 3], roughness: 0.85, flatShading: true });
+  const leafMat = new THREE.MeshStandardMaterial({ color: [0x2f7a2f, 0x3b8f35, 0x4a9e3c][seed % 3], roughness: 0.8, vertexColors: true });
   const fruitMat = new THREE.MeshStandardMaterial({ color: seed % 2 ? 0xe63946 : 0xffb703, roughness: 0.4, emissive: seed % 2 ? 0x300000 : 0x302000 });
-  const leafGeo = rockGeo(20 + seed, 2, 0.25);
-  const fruitGeo = new THREE.SphereGeometry(0.08, 8, 6);
+  const leafGeo = rockGeo(20 + seed, 4, 0.3, 0.6);
+  const fruitGeo = new THREE.SphereGeometry(0.08, 16, 12);
   const clusters = 6;
   for (let i = 0; i < clusters; i++) {
     const a = (i / clusters) * Math.PI * 2 + seed;

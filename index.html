@@ -18,11 +18,17 @@
 
   <nav class="chips" id="zikrList" aria-label="Zikrlar ro'yxati"></nav>
 
+  <div class="setbar" id="setBar" hidden>
+    <span id="setInfo"></span>
+    <button id="setStop" class="icon-btn small" aria-label="To'plamni to'xtatish">✕</button>
+  </div>
+
   <main class="card">
     <div class="scene-wrap">
       <canvas id="scene" class="scene" aria-label="Olov ustidagi ko'prik — siz oldinga sakraysiz"></canvas>
       <div id="flash"></div>
       <div id="bless">Barakalloh!</div>
+      <button id="fsBtn" class="fs-btn" aria-label="Butun ekran">⛶</button>
     </div>
     <p class="arabic" id="arabic" lang="ar" dir="rtl"></p>
     <p class="latin" id="latin"></p>
@@ -40,13 +46,7 @@
     <div class="row">
       <label class="target-select">
         Maqsad
-        <select id="targetSel">
-          <option value="33">33</option>
-          <option value="99">99</option>
-          <option value="100">100</option>
-          <option value="1000">1000</option>
-          <option value="0">Cheksiz</option>
-        </select>
+        <select id="targetSel"></select>
       </label>
       <button id="undoBtn" class="btn">−1</button>
       <button id="resetBtn" class="btn">Nolga</button>
@@ -70,8 +70,28 @@
     </form>
   </section>
 
+  <dialog id="libDlg" class="lib">
+    <div class="lib-head">
+      <div class="tabs">
+        <button class="tab active" data-tab="zikr">Zikrlar</button>
+        <button class="tab" data-tab="sets">To'plamlar</button>
+      </div>
+      <button class="icon-btn small" id="libClose" aria-label="Yopish">✕</button>
+    </div>
+    <div id="tabZikr">
+      <input id="libSearch" type="search" placeholder="Qidirish: subhanalloh, istig'for, salovat..." />
+      <div class="chips cats" id="libCats"></div>
+      <ul class="lib-list" id="libList"></ul>
+    </div>
+    <div id="tabSets" hidden>
+      <p class="hint">To'plamni boshlang — zikrlar ketma-ket keladi, har biri tugagach keyingisiga o'tasiz.</p>
+      <ul class="lib-list" id="setList"></ul>
+    </div>
+  </dialog>
+
   <footer>Ekranni bosing yoki <kbd>Probel</kbd> tugmasini bosing · Ma'lumotlar faqat qurilmangizda saqlanadi</footer>
 
+  <script src="zikrs.js"></script>
   <script src="app.js"></script>
   <script type="importmap">
     { "imports": {

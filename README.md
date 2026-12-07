@@ -7,9 +7,11 @@ Zikrlarni sanash uchun oddiy, tez va oflayn ishlaydigan veb-ilova.
 ## Imkoniyatlar
 
 - Realistik 3D sahna (Three.js, birinchi shaxs): siz harakatlanuvchi lava va olov ustidagi ingichka ko'prikda turibsiz, har bir zikrda keyingi toshga sakraysiz; ko'prik oxiridagi darvoza ichidan jannat ko'rinadi, maqsadga yetganda unga kirasiz (o'tlar, mevali daraxtlar, daryo, saroy). Eski qurilmalarda avtomatik 2D sahnaga o'tadi
-- 7 ta tayyor zikr (arabcha matn, o'qilishi va ma'nosi bilan)
+- 📚 Zikrlar to'plami: 44 ta zikr 7 kategoriyada (tasbeh, tavhid, istig'for, salovat, tong va kech, Alloh ismlari, Qur'on duolari) — arabcha matn, o'qilishi, ma'nosi va tavsiya etilgan sanog'i bilan; qidiruv va sevimlilar (★)
+- Tayyor to'plamlar: namozdan keyingi tasbehot, tong va kech zikrlari, istig'for, salovat, jannat so'rash, boqiyotus-solihot — zikrlar ketma-ket avtomatik almashadi
+- Sahnani butun ekranga yoyish (⛶)
 - O'z zikringizni qo'shish va o'chirish
-- Maqsad: 33, 99, 100, 1000 yoki cheksiz; maqsadga yetganda tebranish va animatsiya
+- Maqsad: 1 dan 1000 gacha yoki cheksiz; maqsadga yetganda tebranish va animatsiya
 - Har bir zikr uchun alohida hisob, `−1` va nolga tushirish
 - Bugungi zikrlar statistikasi va umumiy hisob
 - Qorong'i / yorug' mavzu

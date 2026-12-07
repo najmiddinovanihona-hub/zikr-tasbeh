@@ -1,5 +1,5 @@
-const CACHE = "zikr-v3";
-const FILES = ["./", "index.html", "style.css", "app.js", "scene.js", "scene3d.js", "manifest.json", "icon.svg"];
+const CACHE = "zikr-v4";
+const FILES = ["./", "index.html", "style.css", "app.js", "zikrs.js", "scene.js", "scene3d.js", "manifest.json", "icon.svg"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
