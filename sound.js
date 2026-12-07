@@ -147,7 +147,7 @@
   function tick() {
     if (!ctx || ctx.state !== "running" || muted) return;
     if (mode === "hell") { if (Math.random() < 0.45) crackle(); if (Math.random() < 0.15) crackle(); }
-    else if (ctx.currentTime > nextBird) { bird(); nextBird = ctx.currentTime + rand(1.2, 4); }
+    else if (mode === "paradise" && ctx.currentTime > nextBird) { bird(); nextBird = ctx.currentTime + rand(1.2, 4); }
   }
 
   // ---------- hodisa tovushlari ----------

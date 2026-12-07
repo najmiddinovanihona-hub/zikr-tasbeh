@@ -3,22 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f1f1a" />
+  <meta name="theme-color" content="#040806" />
   <meta name="description" content="Zikr — elektron tasbeh: zikrlarni sanash, maqsad qo'yish va kunlik statistika." />
   <title>Zikr — elektron tasbeh</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Manrope:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="top">
-    <h1>Zikr</h1>
+    <h1 class="brand"><span class="logo-dot"></span>Zikr</h1>
     <div class="top-btns">
       <button id="soundBtn" class="icon-btn" aria-label="Ovozni o'chirish/yoqish">🔊</button>
       <button id="themeBtn" class="icon-btn" aria-label="Mavzuni almashtirish">◐</button>
     </div>
   </header>
 
+  <div class="page" id="pageZikr">
   <nav class="chips" id="zikrList" aria-label="Zikrlar ro'yxati"></nav>
 
   <div class="setbar" id="setBar" hidden>
@@ -74,6 +78,40 @@
     </form>
   </section>
 
+  </div>
+
+  <div class="page" id="pageAsma" hidden>
+    <section class="card intro">
+      <h2 class="neon-title">Asmaul Husna</h2>
+      <p class="intro-q" id="asmaIntroTitle"></p>
+      <p class="intro-a" id="asmaIntroText"></p>
+    </section>
+    <input id="asmaSearch" class="search" type="search" placeholder="Ism yoki ma'no bo'yicha qidirish: Razzoq, rizq, kechiruvchi..." />
+    <div class="asma-grid" id="asmaGrid"></div>
+  </div>
+
+  <div class="page" id="pageQa" hidden>
+    <section class="card intro">
+      <h2 class="neon-title">Savol-javob</h2>
+      <p class="intro-a">Kartochkani bosing — javob ochiladi. Bilgan savollaringizni «✓ Bilaman» deb belgilang.</p>
+      <div class="qa-progress"><div class="bar"><i id="qaBar"></i></div><span id="qaStat"></span></div>
+    </section>
+    <div class="qa-toolbar">
+      <div class="chips" id="qaCats"></div>
+      <div class="row qa-actions">
+        <button class="btn" id="qaRandom">🎲 Tasodifiy</button>
+        <button class="btn" id="qaUnknown">Bilmaganlarim</button>
+      </div>
+    </div>
+    <div class="qa-grid" id="qaGrid"></div>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Bo'limlar">
+    <button class="nav-btn active" data-page="pageZikr"><span>📿</span>Zikr</button>
+    <button class="nav-btn" data-page="pageAsma"><span>✨</span>99 ism</button>
+    <button class="nav-btn" data-page="pageQa"><span>❓</span>Savol-javob</button>
+  </nav>
+
   <dialog id="libDlg" class="lib">
     <div class="lib-head">
       <div class="tabs">
@@ -95,9 +133,12 @@
 
   <footer>Ekranni bosing yoki <kbd>Probel</kbd> tugmasini bosing · Ma'lumotlar faqat qurilmangizda saqlanadi</footer>
 
+  <script src="asma.js"></script>
+  <script src="qa.js"></script>
   <script src="zikrs.js"></script>
   <script src="sound.js"></script>
   <script src="app.js"></script>
+  <script src="pages.js"></script>
   <script type="importmap">
     { "imports": {
       "three": "https://unpkg.com/three@0.170.0/build/three.module.js",

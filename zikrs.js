@@ -8,6 +8,7 @@ window.ZIKR_CATEGORIES = [
   { id: "tong", name: "Tong va kech" },
   { id: "asmo", name: "Alloh ismlari" },
   { id: "duo", name: "Qur'on duolari" },
+  { id: "asmaul", name: "Asmaul Husna (99 ism)" },
 ];
 
 window.ZIKR_LIBRARY = [
@@ -101,3 +102,12 @@ window.ZIKR_SETS = [
     items: [["subhanalloh", 33], ["alhamdulillah", 33], ["lailaha", 33], ["allohuakbar", 33], ["hawqala", 33]],
   },
 ];
+
+// Allohning 99 ismi — har biri alohida zikr sifatida (asma.js dan)
+(window.ASMA || []).forEach(([n, ar, lt, mn]) => {
+  window.ZIKR_LIBRARY.push({ id: "asma-" + n, cat: "asmaul", count: 33, latin: lt, arabic: ar, meaning: n + ". " + lt + " — " + mn, asma: n });
+});
+window.ZIKR_SETS.push({
+  id: "asmaul-husna", name: "Asmaul Husna — 99 ism", desc: "Allohning 99 go'zal ismini ketma-ket zikr qilish (har biri ×3)",
+  items: (window.ASMA || []).map(([n]) => ["asma-" + n, 3]),
+});

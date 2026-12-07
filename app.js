@@ -368,6 +368,10 @@
 
   applyTheme();
   render();
+  window.App = {
+    selectZikr: (id) => { if (state.set) stopSet(); selectZikr(id); },
+    refresh: () => renderCounter(),
+  };
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();

@@ -657,6 +657,7 @@ function adaptQuality(rawDt) {
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
+  if (!canvas.offsetParent) { last = now; return; } // sahifa yashirin — chizmaymiz
   if (canvas.clientWidth !== lastW || canvas.clientHeight !== lastH) resize();
   const rawDt = (now - last) / 1000;
   const dt = Math.min(0.25, rawDt);
